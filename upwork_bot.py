@@ -2,12 +2,12 @@ import os
 import json
 import time
 import requests
-import schedule
+from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 from apify_client import ApifyClient
 from google import genai
 
-# 1. Load Secrets from .env
+# 1. Load Secrets (Local .env ya GitHub Secrets dono se kaam karega)
 load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 CHAT_ID = os.getenv("CHAT_ID")
@@ -15,13 +15,10 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 APIFY_TOKEN = os.getenv("APIFY_TOKEN")
 DOMAIN = "tg-proxy.ahmadrionix.workers.dev"
 
-# Clients Setup
 apify_client = ApifyClient(APIFY_TOKEN)
 ai_client = genai.Client(api_key=GEMINI_API_KEY)
 
 SEEN_FILE = "seen_jobs.json"
-
-# Saari easy & entry-level categories ek hi query mein
 SEARCH_KEYWORDS = "html OR css OR javascript OR \"landing page\" OR wordpress OR excel OR \"data entry\" OR \"virtual assistant\""
 
 def load_seen_jobs():
@@ -71,7 +68,7 @@ Reply ONLY with "SKIP" if ANY of these are true:
 - Proposals are already very high (20+) unless it says "Hiring multiple freelancers".
 - Scam signals (asking for Telegram/WhatsApp outside Upwork, or shady unverified $0 client).
 
-STEP 2: If WORTH APPLYING, output in this EXACT clean, mobile-friendly structured format (do NOT use markdown pipes | because they break on Telegram):
+STEP 2: If WORTH APPLYING, output in this EXACT clean, mobile-friendly structured format (do NOT use markdown pipes |):
 
 🎯 *WIN CHANCE:* [High / Very High] ([Short reason, e.g., Under 5 proposals])
 
@@ -101,7 +98,7 @@ Rules:
         return "SKIP"
 
 def check_upwork_jobs():
-    print("\n🔍 Upwork par nayi easy jobs check ho rahi hain...")
+    print("🔍 Upwork par nayi easy jobs check ho rahi hain...")
     seen_jobs = load_seen_jobs()
 
     try:
@@ -126,7 +123,7 @@ def check_upwork_jobs():
             ai_output = analyze_and_propose(item)
             if ai_output != "SKIP":
                 job_title = item.get("title", "Upwork Job")
-                job_url = item.get("url", "https://www.upwork.com")
+                job_url = item.get("url", "https://upwork.com")
                 job_budget = item.get("budget") or item.get("hourly_rate") or "N/A"
 
                 alert_msg = (
@@ -148,12 +145,12 @@ def check_upwork_jobs():
         print(f"❌ Scraper Error: {e}")
 
 if __name__ == "__main__":
-    print("🚀 Ahmad's Upwork AI Hunter Bot Start Ho Gaya Hai!")
-    check_upwork_jobs()
-    
-    # Har 20 minute baad sirf bilkul nayi jobs check karega
-    schedule.every(20).minutes.do(check_upwork_jobs)
+    pkt_time = datetime.now(timezone.utc) + timedelta(hours=5)
+    current_hour = pkt_time.hour
 
-    while True:
-        schedule.run_pending()
-        time.sleep(10)
+    # Raat 1 baje se subah 10 baje PKT tak automatic sleep mode
+    if 1 <= current_hour < 10:
+        print(f"😴 Sleep hours ({pkt_time.strftime('%I:%M %p')} PKT). Skipping check.")
+    else:
+        print(f"🚀 Running Upwork Check at {pkt_time.strftime('%I:%M %p')} PKT...")
+        check_upwork_jobs()
